@@ -1,10 +1,6 @@
 # Devel
 
-This folder contains the files that are used to generate xcframework dependency code for `Package.swift` and `ReclaimInAppSdk.podspec` files.
-
-## podspec.prod
-
-This file contains the xcframework dependency code for `ReclaimInAppSdk.podspec`.
+This folder contains the files that are used to generate xcframework dependency code for `Package.swift`.
 
 ## Package.swift.prod
 
