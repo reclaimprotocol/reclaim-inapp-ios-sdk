@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 
 VERSION_FILE="Sources/ReclaimInAppSdk/Resources/InAppSdk.version"
-PODSPEC_FILE="ReclaimInAppSdk.podspec"
 
 # Read current version
 CURRENT_VERSION=$(cat "$VERSION_FILE" | tr -d '\n')
@@ -15,9 +14,6 @@ update_version() {
     
     # Update version file
     echo "$new_version" > "$VERSION_FILE"
-    
-    # Update podspec file
-    sed -i '' "s/s.version.*=.*'${CURRENT_VERSION}'/s.version           = '${new_version}'/" "$PODSPEC_FILE"
     
     echo "Version bumped from $CURRENT_VERSION to $new_version"
 }

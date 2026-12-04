@@ -4,7 +4,6 @@
 [![Platforms](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Freclaimprotocol%2Freclaim-inapp-ios-sdk%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/reclaimprotocol/reclaim-inapp-ios-sdk)
 [![Swift 6.0](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Freclaimprotocol%2Freclaim-inapp-ios-sdk%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/reclaimprotocol/reclaim-inapp-ios-sdk)
 [![Swift Package Manager](https://img.shields.io/badge/Swift_Package_Manager-compatible-green)](https://swiftpackageindex.com/reclaimprotocol/reclaim-inapp-ios-sdk)
-[![CocoaPods Compatible](https://img.shields.io/cocoapods/v/ReclaimInAppSdk.svg)](https://cocoapods.org/pods/ReclaimInAppSdk)
 
 This SDK allows you to integrate Reclaim's in-app verification process into your SwiftUI application.
 
@@ -18,7 +17,6 @@ This SDK allows you to integrate Reclaim's in-app verification process into your
 ## Example
 
 - See the [Reclaim Example - SwiftUI](https://github.com/reclaimprotocol/reclaim-inapp-ios-sdk/blob/53a19f88c8d90df485a60dc20190f740cd9fd108/Examples/SwiftUIExample/README.md) for a complete example of how to use the SDK in a SwiftUI application.
-- See the [Reclaim Example - SwiftUI with CocoaPods](https://github.com/reclaimprotocol/reclaim-inapp-ios-sdk/blob/main/Examples/SwiftUIWithPodExample/README.md) for a complete example of how to use the SDK in a SwiftUI application with CocoaPods.
 <!-- Under development -->
 <!-- - See the [Reclaim Example - UIKit](Examples/StoryboardExample/README.md) for a complete example of how to use the SDK. -->
 
@@ -50,79 +48,15 @@ This should complete the installation of the Reclaim InApp SDK. Now follow the [
 
 - It's worth noting that you should commit the **swiftpm** folder that will be built and more specifically that the **Package.resolved** file should be included in your source control/git.
 
-#### Method 2: When working with an Xcode Workspace project with CocoaPods:
+#### CocoaPods
 
-1. Make sure to define a global platform for your project in your `Podfile` with version 15.0 or higher.
+The SDK is distributed only with Swift Package Manager. CocoaPods trunk is
+read-only, so the `ReclaimInAppSdk` pod no longer receives updates. If your app
+uses CocoaPods, remove any `pod 'ReclaimInAppSdk'` line from your `Podfile`, run
+`pod install`, and then add the SDK with Swift Package Manager as described in
+Method 1. Your app can use CocoaPods for other dependencies at the same time.
 
-```
-platform :ios, '15.0'
-```
-
-2. Add the following to your `Podfile` to override the default version of the ReclaimInAppSdk (optional):
-
-- From a specific tag (recommended):
-
-```ruby
-pod 'ReclaimInAppSdk', :git => 'https://github.com/reclaimprotocol/reclaim-inapp-ios-sdk.git', :tag => '0.45.0'
-```
-
-- or from git HEAD (Alternative):
-
-```ruby
-pod 'ReclaimInAppSdk', :git => 'https://github.com/reclaimprotocol/reclaim-inapp-ios-sdk.git'
-```
-
-- or from a specific commit (Alternative):
-
-```ruby
-pod 'ReclaimInAppSdk', :git => 'https://github.com/reclaimprotocol/reclaim-inapp-ios-sdk.git', :commit => '184d41628026768feb703dc7bb9a3d913c6b271e'
-```
-
-- or from a specific branch (Alternative):
-
-```ruby
-pod 'ReclaimInAppSdk', :git => 'https://github.com/reclaimprotocol/reclaim-inapp-ios-sdk.git', :branch => 'main'
-```
-
-2. After adding the dependency, your podfile may look like this:
-
-```ruby
-platform :ios, '15.0'
-
-target 'GitPodSwiftUIExample' do
-  # Comment the next line if you don't want to use dynamic frameworks
-  use_frameworks!
-
-  # Pods for GitPodSwiftUIExample
-  pod 'ReclaimInAppSdk', :git => 'https://github.com/reclaimprotocol/reclaim-inapp-ios-sdk.git', :commit => '184d41628026768feb703dc7bb9a3d913c6b271e'
-
-  target 'GitPodSwiftUIExampleTests' do
-    inherit! :search_paths
-    # Pods for testing
-  end
-
-  target 'GitPodSwiftUIExampleUITests' do
-    # Pods for testing
-  end
-
-end
-```
-
-3. Run `pod install`.
-4. Open the `*.xcworkspace` file to work on the project. And build the project.
-5. Your build may fail due to an error like this:
-
-<img src="https://github.com/reclaimprotocol/reclaim-inapp-ios-sdk/raw/53a19f88c8d90df485a60dc20190f740cd9fd108/Screenshots/Install/PodBuildError.png" alt="Xcode build error due to CocoaPods" width="500">
-
-6. To fix this, open the `*.xcworkspace` file in Xcode. In your target's `Build Settings`, under `Build Options` Section, set `User Script Sandboxing` to `No` and build the project again.
-
-<img src="https://github.com/reclaimprotocol/reclaim-inapp-ios-sdk/raw/53a19f88c8d90df485a60dc20190f740cd9fd108/Screenshots/Install/PodBuildErrorFix.png" alt="Xcode build error due to CocoaPods" width="500">
-
-7. Your project should build successfully.
-
-For more info, check the [Reclaim Example - SwiftUI with CocoaPods](https://github.com/reclaimprotocol/reclaim-inapp-ios-sdk/blob/main/Examples/SwiftUIWithPodExample/README.md) for a complete example of how to use the SDK in a SwiftUI application with CocoaPods.
-
-#### Method 3: When working with a Swift Package Manager manifest:
+#### Method 2: When working with a Swift Package Manager manifest:
 
 Either select a package version:
 
@@ -204,7 +138,7 @@ To embed your dynamic frameworks, complete the following procedure.
 
 #### Build the project.
 
-1. If you have a `*.xcworkspace` then open `YourApp.xcworkspace` in Xcode. Verify that you're opening MyApp.xcworkspace and not opening MyApp.xcodeproj. The .xcworkspace file has the CocoaPod dependencies, the .xcodeproj doesn't. If you don't have a `*.xcworkspace` then open `YourApp.xcodeproj` in Xcode.
+1. Open your app's project (`YourApp.xcodeproj`), or its workspace (`YourApp.xcworkspace`) if it has one, in Xcode.
 2. Select **Product** > **Build** or press `Cmd + B`.
 
 ### 2. Updating iOS xcscheme
