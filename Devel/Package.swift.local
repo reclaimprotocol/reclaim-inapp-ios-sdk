@@ -12,7 +12,7 @@ let package = Package(
     name: "ReclaimInAppSdk",
     defaultLocalization: "en",
     platforms: [
-        .iOS(.v15),
+        .iOS(.v13),
         .macOS(.v10_15)
     ],
     products: [
@@ -47,24 +47,8 @@ func getSdkTargets() -> [Target] {
             path: "Build/Cache/ReclaimXCFrameworks/App.xcframework"
         ),
         .binaryTarget(
-            name: "Collections",
-            path: "Build/Cache/ReclaimXCFrameworks/Collections.xcframework"
-        ),
-        .binaryTarget(
             name: "cupertino_http",
             path: "Build/Cache/ReclaimXCFrameworks/cupertino_http.xcframework"
-        ),
-        .binaryTarget(
-            name: "device_info_plus",
-            path: "Build/Cache/ReclaimXCFrameworks/device_info_plus.xcframework"
-        ),
-        .binaryTarget(
-            name: "flutter_inappwebview_ios",
-            path: "Build/Cache/ReclaimXCFrameworks/flutter_inappwebview_ios.xcframework"
-        ),
-        .binaryTarget(
-            name: "flutter_secure_storage_darwin",
-            path: "Build/Cache/ReclaimXCFrameworks/flutter_secure_storage_darwin.xcframework"
         ),
         .binaryTarget(
             name: "Flutter",
@@ -75,52 +59,12 @@ func getSdkTargets() -> [Target] {
             path: "Build/Cache/ReclaimXCFrameworks/FlutterPluginRegistrant.xcframework"
         ),
         .binaryTarget(
-            name: "fluttertoast",
-            path: "Build/Cache/ReclaimXCFrameworks/fluttertoast.xcframework"
-        ),
-        .binaryTarget(
-            name: "InternalCollectionsUtilities",
-            path: "Build/Cache/ReclaimXCFrameworks/InternalCollectionsUtilities.xcframework"
-        ),
-        .binaryTarget(
-            name: "libreclaim",
-            path: "Build/Cache/ReclaimXCFrameworks/libreclaim.xcframework"
-        ),
-        .binaryTarget(
             name: "objective_c",
             path: "Build/Cache/ReclaimXCFrameworks/objective_c.xcframework"
         ),
         .binaryTarget(
-            name: "package_info_plus",
-            path: "Build/Cache/ReclaimXCFrameworks/package_info_plus.xcframework"
-        ),
-        .binaryTarget(
-            name: "permission_handler_apple",
-            path: "Build/Cache/ReclaimXCFrameworks/permission_handler_apple.xcframework"
-        ),
-        .binaryTarget(
-            name: "reclaim_tee_operator_flutter",
-            path: "Build/Cache/ReclaimXCFrameworks/reclaim_tee_operator_flutter.xcframework"
-        ),
-        .binaryTarget(
             name: "reclaim",
             path: "Build/Cache/ReclaimXCFrameworks/reclaim.xcframework"
-        ),
-        .binaryTarget(
-            name: "rive_native",
-            path: "Build/Cache/ReclaimXCFrameworks/rive_native.xcframework"
-        ),
-        .binaryTarget(
-            name: "shared_preferences_foundation",
-            path: "Build/Cache/ReclaimXCFrameworks/shared_preferences_foundation.xcframework"
-        ),
-        .binaryTarget(
-            name: "sqflite_darwin",
-            path: "Build/Cache/ReclaimXCFrameworks/sqflite_darwin.xcframework"
-        ),
-        .binaryTarget(
-            name: "url_launcher_ios",
-            path: "Build/Cache/ReclaimXCFrameworks/url_launcher_ios.xcframework"
         ),
     ]
 }

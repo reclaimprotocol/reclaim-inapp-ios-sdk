@@ -11,12 +11,14 @@ This SDK allows you to integrate Reclaim's in-app verification process into your
 
 - An iOS application source code (Support for iOS 13 or later).
 - An iOS device running iOS 13 or later.
-- A Reclaim account where you've created an app and have the app id, app secret.
-- A provider id that you've added to your app in Reclaim Devtools.
+- A backend that creates verification sessions with your organization secret
+  (`RECLAIM_ORG_SECRET`) from [Reclaim Builder](https://build.reclaimprotocol.org).
+  The secret stays on your backend; the app never needs it.
+- The ID of the provider to verify.
 
 ## Example
 
-- See the [Reclaim Example - SwiftUI](https://github.com/reclaimprotocol/reclaim-inapp-ios-sdk/blob/53a19f88c8d90df485a60dc20190f740cd9fd108/Examples/SwiftUIExample/README.md) for a complete example of how to use the SDK in a SwiftUI application.
+- See the [Reclaim Example - SwiftUI](Examples/SwiftUIExample/README.md) for a complete example of how to use the SDK in a SwiftUI application.
 <!-- Under development -->
 <!-- - See the [Reclaim Example - UIKit](Examples/StoryboardExample/README.md) for a complete example of how to use the SDK. -->
 
@@ -61,7 +63,7 @@ Method 1. Your app can use CocoaPods for other dependencies at the same time.
 Either select a package version:
 
 ```
-.package(url: "https://github.com/reclaimprotocol/reclaim-inapp-ios-sdk.git", from: "0.45.0")
+.package(url: "https://github.com/reclaimprotocol/reclaim-inapp-ios-sdk.git", from: "0.46.1")
 ```
 
 Or select the main branch:
@@ -178,9 +180,138 @@ Your app performance will be severely impacted when you run debug executable on 
 8. Click on the **Close** button in the dialog and build the project.
 9. Run the app on a physical device.
 
-### 4. Use ReclaimInAppSdk in your project
+### 3. Start a verification
 
-To use ReclaimInAppSdk in your project, follow these steps:
+Your backend creates a verification session, and your app opens the session's
+`verificationUrl`. The app needs no app ID, app secret, or configuration.
+
+#### Create the session on your backend
+
+Create one session per verification, with `verificationClientUrl` set to the
+in-app SDK's client, `https://build.reclaimprotocol.org/share/inapp-sdk`. Keep
+your organization secret (`RECLAIM_ORG_SECRET`) on the backend; never ship it
+in the app.
+
+With `curl`:
+
+```bash
+curl -X POST https://build.reclaimprotocol.org/verifications/sessions \
+  -H "authorization: Bearer $RECLAIM_ORG_SECRET" \
+  -H "content-type: application/json" \
+  -d '{
+    "providers": [{ "providerId": "<your-provider-id>" }],
+    "context": { "userId": "abc" },
+    "verificationClientUrl": "https://build.reclaimprotocol.org/share/inapp-sdk"
+  }'
+# → 201 { "id": "<sessionId>", "verificationUrl": "https://…?sessionId=<sessionId>&api=2", "status": "pending", … }
+```
+
+With the [`@reclaimprotocol/client`](https://www.npmjs.com/package/@reclaimprotocol/client)
+package (Node.js):
+
+```js
+import { ReclaimVerification, VerificationClient } from '@reclaimprotocol/client'
+
+const reclaim = ReclaimVerification.create({
+  orgSecret: process.env.RECLAIM_ORG_SECRET,
+})
+
+const session = await reclaim.sessions.create({
+  providers: [{ providerId: '<your-provider-id>' }],
+  context: { userId: 'abc' },
+  verificationClientUrl: VerificationClient.inAppSdk,
+})
+// Store session.id, then send session.verificationUrl (or session.id) to the app.
+```
+
+The session is bound to the Verification Client it was created for. If you
+omit `verificationClientUrl`, Builder creates a Portal session, and the app's
+requests fail with `403 x-reclaim-vc-id does not match this session`.
+
+The verified result is delivered to your backend's callback subscription, not
+returned by the app. Receive it with `reclaim.results.receive(...)` from the
+same package.
+
+#### Open it in the app
+
+Pass the returned `verificationUrl` as a `.url` request:
+
+```swift
+do {
+    let response = try await ReclaimVerification.startVerification(
+        .url(verificationUrl)
+    )
+    // The claimant finished. Your backend receives the verified result.
+} catch {
+    print("Builder verification failed: \(error)")
+}
+```
+
+Or, if your backend returns the session id instead of a link, pass it with
+`api` set to `"2"` as a `.json` request:
+
+```swift
+let response = try await ReclaimVerification.startVerification(
+    .json(["api": "2", "sessionId": sessionId])
+)
+```
+
+- `sessionId` is the `id` from the session-creation response.
+- Add `"diag": "1"` only if the session's `verificationUrl` contains `diag=1`.
+- Only `api`, `sessionId`, and `diag` are read; other keys are ignored. The
+  Builder URL comes from the SDK's configuration, never from the link or JSON.
+- A Builder link or JSON without a `sessionId`, or a Builder request that
+  fails, throws a `ReclaimVerificationError`. It never falls back to the legacy
+  flow.
+
+#### Handle errors
+
+`ReclaimVerification.startVerification` can throw an error. The error can be one of the following:
+
+- `ReclaimVerificationError.cancelled`: The verification was cancelled by the user.
+- `ReclaimVerificationError.dismissed`: The verification was dismissed by the sdk.
+- `ReclaimVerificationError.failed(let error)`: The verification failed due to an error.
+- `ReclaimVerificationError.sessionExpired`: The verification session expired.
+
+You can handle the error by using a `do-catch` block. For example:
+
+```swift
+do {
+    let result = try await ReclaimVerification.startVerification(.url(verificationUrl))
+} catch ReclaimVerificationError.cancelled {
+    print("Verification cancelled")
+} catch ReclaimVerificationError.dismissed {
+    print("Verification dismissed")
+}
+```
+
+#### Optional: another Builder deployment or Verification Client
+
+To use another Builder deployment or a Verification Client registered for your
+app, configure it once before opening a Builder link:
+
+```swift
+do {
+    try await ReclaimVerification.setBuilderModeOverrides(
+        ReclaimOverrides.BuilderMode(
+            baseUrl: "https://build.reclaimprotocol.org",
+            verificationClientId: "01234567-89ab-4def-8123-456789abcdef"
+        )
+    )
+} catch {
+    print("Builder config failed: \(error)")
+}
+```
+
+`ReclaimVerification.clearAllOverrides()` restores the defaults.
+
+## Legacy: App ID and App Secret
+
+Apps that integrated before Builder start verifications with an App ID and App
+Secret from [Reclaim Devtools](https://dev.reclaimprotocol.org/). This flow
+ships the App Secret inside the app. Use Builder for new integrations.
+
+The steps are:
 
 1. Import the ReclaimInAppSdk module into your Swift file.
 
@@ -231,134 +362,13 @@ If the verification is successful, the proof will contain the data that you need
 
 If the verification is cancelled or failed, the exception will contain the error details.
 
-In the above apis, `ReclaimVerification.Request.*`, `ReclaimVerification.startVerification` or `ReclaimVerification.startVerificationFromUrl` can also throw an error. The error can be one of the following:
-
-- `ReclaimVerificationError.cancelled`: The verification was cancelled by the user.
-- `ReclaimVerificationError.dismissed`: The verification was dismissed by the sdk.
-- `ReclaimVerificationError.failed(let error)`: The verification failed due to an error.
-- `ReclaimVerificationError.sessionExpired`: The verification session expired.
-
-You can handle the error by using a `do-catch` block. For example:
-
-```swift
-do {
-    let result = try await ReclaimVerification.startVerification(request)
-} catch ReclaimVerificationError.cancelled {
-    print("Verification cancelled")
-} catch ReclaimVerificationError.dismissed {
-    print("Verification dismissed")
-}
-```
-
-For a complete example, see the [Reclaim Example - SwiftUI](https://github.com/reclaimprotocol/reclaim-inapp-ios-sdk/blob/53a19f88c8d90df485a60dc20190f740cd9fd108/Examples/SwiftUIExample/SwiftUIExample/ContentView.swift).
-
-## Builder mode
-
-With Builder, your backend creates a verification session and your app opens
-it. The app needs no app secret and no configuration.
-
-### 1. Create the session on your backend
-
-Create one session per verification, with `verificationClientUrl` set to the
-in-app SDK's client, `https://build.reclaimprotocol.org/share/inapp-sdk`. Keep
-your organization secret (`RECLAIM_ORG_SECRET`) on the backend; never ship it
-in the app.
-
-With `curl`:
-
-```bash
-curl -X POST https://build.reclaimprotocol.org/verifications/sessions \
-  -H "authorization: Bearer $RECLAIM_ORG_SECRET" \
-  -H "content-type: application/json" \
-  -d '{
-    "providers": [{ "providerId": "<your-provider-id>" }],
-    "context": { "userId": "abc" },
-    "verificationClientUrl": "https://build.reclaimprotocol.org/share/inapp-sdk"
-  }'
-# → 201 { "id": "<sessionId>", "verificationUrl": "https://…?sessionId=<sessionId>&api=2", "status": "pending", … }
-```
-
-With the [`@reclaimprotocol/client`](https://www.npmjs.com/package/@reclaimprotocol/client)
-package (Node.js):
-
-```js
-import { ReclaimVerification, VerificationClient } from '@reclaimprotocol/client'
-
-const reclaim = ReclaimVerification.create({
-  orgSecret: process.env.RECLAIM_ORG_SECRET,
-})
-
-const session = await reclaim.sessions.create({
-  providers: [{ providerId: '<your-provider-id>' }],
-  context: { userId: 'abc' },
-  verificationClientUrl: VerificationClient.inAppSdk,
-})
-// Store session.id, then send session.verificationUrl (or session.id) to the app.
-```
-
-The session is bound to the Verification Client it was created for. If you
-omit `verificationClientUrl`, Builder creates a Portal session, and the app's
-requests fail with `403 x-reclaim-vc-id does not match this session`.
-
-The verified result is delivered to your backend's callback subscription, not
-returned by the app. Receive it with `reclaim.results.receive(...)` from the
-same package.
-
-### 2. Open it in the app
-
-Pass the returned `verificationUrl` as a `.url` request:
-
-```swift
-do {
-    let response = try await ReclaimVerification.startVerification(
-        .url(verificationUrl)
-    )
-    // The claimant finished. Your backend receives the verified result.
-} catch {
-    print("Builder verification failed: \(error)")
-}
-```
-
-Or, if your backend returns the session id instead of a link, pass it with
-`api` set to `"2"` as a `.json` request:
-
-```swift
-let response = try await ReclaimVerification.startVerification(
-    .json(["api": "2", "sessionId": sessionId])
-)
-```
-
-- `sessionId` is the `id` from the session-creation response.
-- Add `"diag": "1"` only if the session's `verificationUrl` contains `diag=1`.
-- Only `api`, `sessionId`, and `diag` are read; other keys are ignored. The
-  Builder URL comes from the SDK's configuration, never from the link or JSON.
-- A Builder link or JSON without a `sessionId`, or a Builder request that
-  fails, throws a `ReclaimVerificationError`. It never falls back to the legacy
-  flow.
-
-### Optional: another Builder deployment or Verification Client
-
-To use another Builder deployment or a Verification Client registered for your
-app, configure it once before opening a Builder link:
-
-```swift
-do {
-    try await ReclaimVerification.setBuilderModeOverrides(
-        ReclaimOverrides.BuilderMode(
-            baseUrl: "https://build.reclaimprotocol.org",
-            verificationClientId: "01234567-89ab-4def-8123-456789abcdef"
-        )
-    )
-} catch {
-    print("Builder config failed: \(error)")
-}
-```
-
-`ReclaimVerification.clearAllOverrides()` restores the defaults.
-
 ## Overrides | Advanced Usage
 
 You can use the `ReclaimOverrides` to customize the verification flow with `ReclaimVerification.setOverrides`.
+
+The app info, provider, and session overrides apply only to the legacy flow:
+Builder sessions use Builder's branding and provider configuration. Feature and
+log overrides apply to both.
 
 ```swift
 func setOverrides() {
@@ -383,7 +393,7 @@ func setOverrides() {
 
 To upgrade to a new version of the Reclaim InApp SDK, follow these steps:
 
-1. Make sure you have the latest version of the Reclaim InApp SDK. Currently the latest version is `0.45.0`. 
+1. Make sure you have the latest version of the Reclaim InApp SDK. Currently the latest version is `0.46.1`. 
 1. Incase of any problems: remove package, clear build, restart Xcode, and add package again.
 
 Migration guides will be available when a new version with API changes is released. 
