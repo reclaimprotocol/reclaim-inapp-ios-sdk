@@ -398,13 +398,33 @@ public class ReclaimVerification {
     let _ = ReclaimFlutterViewService.flutterEngine
   }
 
+  /// The window to present the verification UI from.
+  ///
+  /// `connectedScenes` is unordered and can include scenes that aren't the
+  /// app's own UI, such as an external display while the screen is mirrored
+  /// or shared. Prefer the app's foreground scene, and its key window.
+  @MainActor
+  private static func presentationWindow() -> UIWindow? {
+    let scenes = UIApplication.shared.connectedScenes
+      .compactMap { $0 as? UIWindowScene }
+      .filter { $0.session.role == .windowApplication }
+    let activationOrder: [UIScene.ActivationState] = [
+      .foregroundActive, .foregroundInactive, .background, .unattached,
+    ]
+    let orderedScenes = activationOrder.flatMap { state in
+      scenes.filter { $0.activationState == state }
+    }
+    for scene in orderedScenes {
+      if let keyWindow = scene.windows.first(where: { $0.isKeyWindow }) {
+        return keyWindow
+      }
+    }
+    return orderedScenes.lazy.compactMap { $0.windows.first }.first
+  }
+
+  @MainActor
   private static func getTopMostViewController() -> UIViewController? {
-    // Get the active window scene
-    guard
-      let windowScene = UIApplication.shared.connectedScenes.first
-        as? UIWindowScene,
-      let keyWindow = windowScene.windows.first(where: { $0.isKeyWindow })
-    else {
+    guard let keyWindow = presentationWindow() else {
       return nil
     }
 
@@ -485,12 +505,7 @@ public class ReclaimVerification {
     // Use continuation to handle the asynchronous UI flow
     return try await withCheckedThrowingContinuation { continuation in
       // Get the current window to present the verification UI
-      guard
-        let windowScene = UIApplication.shared.connectedScenes.first
-          as? UIWindowScene,
-        let window = windowScene.windows.first
-      else {
-        // TODO: A known issue where this fails is when the user's screen is getting shared. Find a way to fix this.
+      guard presentationWindow() != nil else {
         continuation.resume(
           throwing: ReclaimVerificationError.failed(
             sessionId: request.maybeSessionId ?? "",
