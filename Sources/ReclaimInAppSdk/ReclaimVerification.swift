@@ -402,14 +402,17 @@ public class ReclaimVerification {
   ///
   /// `connectedScenes` is unordered and can include scenes that aren't the
   /// app's own UI, such as an external display while the screen is mirrored
-  /// or shared. Prefer the app's foreground scene, and its key window.
+  /// or shared. Use only the app's foreground scenes, preferring the active
+  /// one and its key window. Returns `nil` when the app has no foreground
+  /// window, so `startVerification` fails with an error instead of
+  /// presenting from a scene the user can't see.
   @MainActor
   private static func presentationWindow() -> UIWindow? {
     let scenes = UIApplication.shared.connectedScenes
       .compactMap { $0 as? UIWindowScene }
       .filter { $0.session.role == .windowApplication }
     let activationOrder: [UIScene.ActivationState] = [
-      .foregroundActive, .foregroundInactive, .background, .unattached,
+      .foregroundActive, .foregroundInactive,
     ]
     let orderedScenes = activationOrder.flatMap { state in
       scenes.filter { $0.activationState == state }
